@@ -1,0 +1,117 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Models
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String
+  role          String    // KOPERASI or SPPG
+  sppg_id       String?
+  full_name     String
+  phone         String?
+  is_active     Boolean   @default(true)
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  sppg          MitraSPPG? @relation(fields: [sppg_id], references: [id])
+}
+
+model MitraSPPG {
+  id            String    @id @default(uuid())
+  nama_sppg     String
+  alamat        String?
+  admin_name    String
+  no_whatsapp   String?
+  email         String?   @unique
+  is_active     Boolean   @default(true)
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  users         User[]
+  pesanan       Pesanan[]
+}
+
+model Produk {
+  id              String          @id @default(uuid())
+  nama_barang     String
+  kategori        String          // SEMBAKO, SAYUR, PROTEIN, BUMBU
+  satuan          String
+  harga_modal     Float
+  harga_jual      Float
+  stok_tersedia   Int             @default(0)
+  initial_stock   Int             @default(0)
+  is_active       Boolean         @default(true)
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
+
+  pesanan_items   PesananItem[]
+}
+
+model Pesanan {
+  id                  String        @id @default(uuid())
+  nomor_pesanan       String        @unique
+  sppg_id             String
+  status              String        @default("PENDING") // DRAFT, PENDING, KONFIRMASI, DIKIRIM, SELESAI, DIBATALKAN
+  total_harga         Float         @default(0)
+  total_modal         Float         @default(0)
+  tahun_anggaran      Int
+  catatan             String?
+  tanggal_pesan       DateTime      @default(now())
+  tanggal_konfirmasi  DateTime?
+  tanggal_kirim       DateTime?
+  tanggal_selesai     DateTime?
+  created_at          DateTime      @default(now())
+  updated_at          DateTime      @updatedAt
+
+  sppg                MitraSPPG     @relation(fields: [sppg_id], references: [id])
+  items               PesananItem[]
+  komentar            KomentarPesanan[]
+
+  @@index([sppg_id])
+  @@index([status])
+  @@index([tahun_anggaran])
+}
+
+model PesananItem {
+  id              String    @id @default(uuid())
+  pesanan_id      String
+  produk_id       String
+  nama_barang     String
+  qty             Int
+  satuan          String
+  harga_satuan    Float
+  harga_modal     Float
+  subtotal        Float
+  created_at      DateTime  @default(now())
+
+  pesanan         Pesanan   @relation(fields: [pesanan_id], references: [id], onDelete: Cascade)
+  produk          Produk    @relation(fields: [produk_id], references: [id])
+
+  @@index([pesanan_id])
+  @@index([produk_id])
+}
+
+model KomentarPesanan {
+  id            String    @id @default(uuid())
+  pesanan_id    String
+  sender_role   String    // KOPERASI or SPPG
+  sender_name   String
+  pesan         String
+  is_read       Boolean   @default(false)
+  created_at    DateTime  @default(now())
+
+  pesanan       Pesanan   @relation(fields: [pesanan_id], references: [id], onDelete: Cascade)
+
+  @@index([pesanan_id])
+  @@index([is_read])
+}
